@@ -66,20 +66,24 @@
     .duration-label { font-size:9px; margin-top:14px; color:#b9c5e6; }
     .extension,.augmentation { font-size:20px; }
     .rest { color:#c5ccdd; }
-    #keySelect { font:inherit; color:var(--text); background:#273454; border:1px solid var(--line); border-radius:12px; padding:12px; min-width:150px; }
+    .key-picker { position:relative; }
+    .key-picker::after { content:""; position:absolute; right:13px; top:18px; width:6px; height:6px; border-right:1.5px solid #cbd6ff; border-bottom:1.5px solid #cbd6ff; transform:rotate(45deg); pointer-events:none; }
+    #keySelect { appearance:none; -webkit-appearance:none; font:inherit; font-size:13px; font-weight:600; color:#cbd6ff; background:rgba(124,156,255,.14); border:1px solid rgba(124,156,255,.32); border-radius:999px; padding:10px 32px 10px 14px; min-height:44px; cursor:pointer; }
+    #keySelect:hover { background:rgba(124,156,255,.24); }
+    #keySelect:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    #keySelect option { background:#1b2640; color:#f5f7ff; }
   </style>
 </head>
 <body>
   <main class="app">
     <header>
       <div><h1>贝斯自动视奏</h1><div class="subtitle">看数字、跟节拍、直接找指板位置</div></div>
-      <div><div class="key-pill" id="keyPill">C 大调</div><button class="secondary" id="settingsBtn" aria-label="打开练习设置" style="margin-top:8px">☰ 设置</button></div>
+      <div><div class="key-picker"><select class="key-pill" id="keySelect" aria-label="选择大调"></select></div><button class="secondary" id="settingsBtn" aria-label="打开练习设置" style="margin-top:8px">☰ 设置</button></div>
     </header>
 
     <section class="panel controls" aria-label="练习控制">
       <div class="bpm-row"><div class="label">速度 BPM</div><div class="bpm-value"><span id="bpmValue">80</span><span>BPM</span></div></div>
       <div><input id="bpm" type="range" min="40" max="180" value="80" step="1" aria-label="速度 BPM"><div class="range-meta"><span>40</span><span>180</span></div></div>
-      <div class="bpm-row"><label class="label" for="keySelect">主音 / 大调</label><select id="keySelect" aria-label="选择大调"></select></div>
       <div class="button-row"><button class="primary" id="playBtn">▶ 播放</button><button class="secondary" id="rollBtn">🎲 随机调号</button></div>
       <div class="legend" id="audioHint" role="status">点击播放后，音符随高亮发声。</div>
     </section>
@@ -114,7 +118,7 @@
     const bpm = document.querySelector('#bpm'), bpmValue = document.querySelector('#bpmValue');
     const playBtn = document.querySelector('#playBtn'), rollBtn = document.querySelector('#rollBtn'), autoKey = document.querySelector('#autoKey');
     const currentEl = document.querySelector('#currentMeasure'), nextEl = document.querySelector('#nextMeasure');
-    const keyPill = document.querySelector('#keyPill'), status = document.querySelector('#status');
+    const status = document.querySelector('#status');
     let state = { playing:false, key:keys[0], current:[], next:[], index:0, timer:null };
 
     const lowEnabled=document.querySelector('#lowEnabled'), highEnabled=document.querySelector('#highEnabled');
@@ -165,7 +169,7 @@
       el.append(name,notation,duration); return el;
     }
     function render(){
-      currentEl.style.gridTemplateColumns='repeat('+state.current.length+',minmax(0,1fr))'; nextEl.style.gridTemplateColumns='repeat('+state.next.length+',minmax(0,1fr))'; keySelect.value=String(keys.indexOf(state.key)); keyPill.textContent=state.key.name+' 大调'; currentEl.innerHTML=''; nextEl.innerHTML='';
+      currentEl.style.gridTemplateColumns='repeat('+state.current.length+',minmax(0,1fr))'; nextEl.style.gridTemplateColumns='repeat('+state.next.length+',minmax(0,1fr))'; keySelect.value=String(keys.indexOf(state.key)); currentEl.innerHTML=''; nextEl.innerHTML='';
       state.current.forEach((n,i)=>currentEl.append(makeNote(n,i))); state.next.forEach((n,i)=>nextEl.append(makeNote(n,i)));
       [...currentEl.children].forEach((el,i)=>el.classList.toggle('playing',state.playing&&i===state.index));
     }
