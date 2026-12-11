@@ -66,6 +66,24 @@
     .duration-label { font-size:9px; margin-top:14px; color:#b9c5e6; }
     .extension,.augmentation { font-size:20px; }
     .rest { color:#c5ccdd; }
+    [hidden] { display:none !important; }
+    .mode-switch { display:flex; gap:6px; padding:5px; border-radius:16px; background:rgba(20,28,49,.88); border:1px solid var(--line); margin:-3px 0 15px; }
+    .mode-btn { flex:1; min-height:40px; padding:0 10px; border-radius:12px; background:transparent; color:var(--muted); font-size:13px; }
+    .mode-btn.active { color:#0c1224; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+    .quiz-degree { font-size:clamp(88px,27vw,142px); font-weight:800; line-height:1.05; letter-spacing:-.07em; text-align:center; margin:14px 0 8px; text-shadow:0 8px 36px #7c9cff44; }
+    .quiz-feedback { min-height:27px; text-align:center; font-size:15px; font-weight:700; }
+    .quiz-feedback.good { color:#34d399; } .quiz-feedback.bad { color:#fb7185; }
+    .quiz-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .quiz-choice { min-height:58px; border:1px solid rgba(255,255,255,.08); border-radius:16px; background:#1b2742; color:var(--text); font:inherit; font-size:18px; font-weight:700; cursor:pointer; }
+    .quiz-choice:active { transform:scale(.96); } .quiz-choice:disabled { cursor:default; }
+    .quiz-choice.correct { background:#065f46; border-color:#34d399; color:#d1fae5; }
+    .quiz-choice.wrong { background:#881337; border-color:#fb7185; color:#ffe4e6; }
+    .quiz-stats { display:flex; justify-content:center; gap:24px; color:var(--muted); font-size:13px; margin-top:18px; }
+    .quiz-stats b { color:var(--text); font-variant-numeric:tabular-nums; margin-left:4px; }
+    .quiz-actions { display:flex; gap:10px; margin-top:16px; }
+    .quiz-actions button { flex:1; min-height:46px; border-radius:14px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0c1224; font-size:14px; }
+    .quiz-actions .secondary { background:#273454; color:#e7ebff; }
+    @media(max-width:380px){ .quiz-choices{gap:7px}.quiz-choice{min-height:54px}.quiz-stats{gap:16px} }
     .key-picker { position:relative; }
     .key-picker::after { content:""; position:absolute; right:13px; top:18px; width:6px; height:6px; border-right:1.5px solid #cbd6ff; border-bottom:1.5px solid #cbd6ff; transform:rotate(45deg); pointer-events:none; }
     #keySelect { appearance:none; -webkit-appearance:none; font:inherit; font-size:13px; font-weight:600; color:#cbd6ff; background:rgba(124,156,255,.14); border:1px solid rgba(124,156,255,.32); border-radius:999px; padding:10px 32px 10px 14px; min-height:44px; cursor:pointer; }
@@ -81,20 +99,34 @@
       <div><div class="key-picker"><select class="key-pill" id="keySelect" aria-label="选择大调"></select></div><button class="secondary" id="settingsBtn" aria-label="打开练习设置" style="margin-top:8px">☰ 设置</button></div>
     </header>
 
-    <section class="panel controls" aria-label="练习控制">
+    <nav class="mode-switch" aria-label="练习模式">
+      <button class="mode-btn active" id="sightModeBtn" type="button" aria-pressed="true">节奏视奏</button>
+      <button class="mode-btn" id="degreeModeBtn" type="button" aria-pressed="false">级数转音名</button>
+    </nav>
+
+    <section class="panel controls" id="sightControls" aria-label="练习控制">
       <div class="bpm-row"><div class="label">速度 BPM</div><div class="bpm-value"><span id="bpmValue">80</span><span>BPM</span></div></div>
       <div><input id="bpm" type="range" min="40" max="180" value="80" step="1" aria-label="速度 BPM"><div class="range-meta"><span>40</span><span>180</span></div></div>
       <div class="button-row"><button class="primary" id="playBtn">▶ 播放</button><button class="secondary" id="rollBtn">🎲 随机调号</button></div>
       <div class="legend" id="audioHint" role="status">点击播放后，音符随高亮发声。</div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="sightPractice">
       <div class="practice-head"><div class="practice-title">简谱练习 · 4/4</div><div class="status" id="status">已暂停</div></div>
       <div class="measure-label">正在演奏</div>
       <div class="measure" id="currentMeasure"></div>
       <div class="measure-label">下一小节</div>
       <div class="measure" id="nextMeasure"></div>
       <div class="legend">每小节四拍，音符数量随节奏变化。<b>0</b> 表示休止；二分休止写作 <b>0 0</b>，合计两拍；横线延长一拍，右侧点延长半拍，下划线表示八分。<br><b>下方点 / 无点 / 上方点</b>分别表示低、中、高音。C 调对应大字组 C2–B2、小字组 C3–B3、小字一组 C4–B4；其他调整体移调。音名后的数字表示实际八度。</div>
+    </section>
+    <section class="panel" id="degreePractice" hidden aria-live="polite">
+      <div class="eyebrow" id="degreePrompt">当前大调的第几级音？</div>
+      <div class="quiz-degree" id="degreeQuestion">1</div>
+      <div class="quiz-feedback" id="degreeFeedback" aria-live="assertive"></div>
+      <div class="quiz-choices" id="degreeChoices" aria-label="选择音名"></div>
+      <div class="quiz-stats"><span>答对 <b id="degreeCorrect">0</b></span><span>答错 <b id="degreeWrong">0</b></span><span>连对 <b id="degreeStreak">0</b></span></div>
+      <div class="quiz-actions"><button class="secondary" id="degreeSkip" type="button">跳过</button><button id="degreeNext" type="button" hidden>下一题</button></div>
+      <div class="legend" style="text-align:center">选对后会播放该级音的声音；选错会显示正确音名。</div>
     </section>
   </main>
 
@@ -112,6 +144,19 @@
       {name:'A♭', root:8, names:['A♭','B♭','C','D♭','E♭','F','G']}, {name:'A', root:9, names:['A','B','C♯','D','E','F♯','G♯']},
       {name:'B♭', root:10, names:['B♭','C','D','E♭','F','G','A']}, {name:'B', root:11, names:['B','C♯','D♯','E','F♯','G♯','A♯']}
     ];
+    let viewMode='sight';
+    const sightModeBtn=document.querySelector('#sightModeBtn'), degreeModeBtn=document.querySelector('#degreeModeBtn');
+    const sightControls=document.querySelector('#sightControls'), sightPractice=document.querySelector('#sightPractice'), degreePractice=document.querySelector('#degreePractice');
+    function setView(mode){
+      viewMode=mode; const isSight=mode==='sight';
+      if(!isSight&&state.playing) setPlaying(false);
+      sightControls.hidden=!isSight; sightPractice.hidden=!isSight; degreePractice.hidden=isSight;
+      sightModeBtn.classList.toggle('active',isSight); degreeModeBtn.classList.toggle('active',!isSight);
+      sightModeBtn.setAttribute('aria-pressed',String(isSight)); degreeModeBtn.setAttribute('aria-pressed',String(!isSight));
+      if(!isSight){autoKey.checked=false;newDegreeQuestion();}
+    }
+    sightModeBtn.addEventListener('click',()=>setView('sight'));
+    degreeModeBtn.addEventListener('click',()=>setView('degree'));
     const keySelect=document.querySelector('#keySelect');
     keys.forEach((key,i)=>{const option=document.createElement('option'); option.value=String(i); option.textContent=key.name+' 大调'; keySelect.append(option);});
     keySelect.addEventListener('change',()=>{autoKey.checked=false; changeKey(keys[Number(keySelect.value)]);});
@@ -176,6 +221,7 @@
     function changeKey(key){
       if(state.playing) captureRemaining();
       state.key=key; render();
+      if(viewMode==='degree') newDegreeQuestion();
       if(state.playing){soundCurrent(); schedule();}
     }
     function rollKey(){changeKey(keys[Math.floor(Math.random()*keys.length)]);}
@@ -229,7 +275,37 @@
     });
     document.addEventListener('visibilitychange',()=>{ if(document.hidden) setPlaying(false); });
     rollBtn.addEventListener('click',rollKey);
-    state.current=newMeasure(); state.next=newMeasure(); remainingBeats=state.current[0].units/2; render();
+    const degreeQuestionEl=document.querySelector('#degreeQuestion'), degreeFeedback=document.querySelector('#degreeFeedback'), degreeChoices=document.querySelector('#degreeChoices');
+    const degreeNext=document.querySelector('#degreeNext'), degreeStats={correct:0,wrong:0,streak:0};
+    let askedDegree=0, degreeAnswered=false;
+    function shuffle(items){for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;}
+    function newDegreeQuestion(){
+      askedDegree=Math.floor(Math.random()*7); degreeAnswered=false;
+      document.querySelector('#degreePrompt').textContent=state.key.name+' 大调 · 这个级数对应哪个音？';
+      degreeQuestionEl.textContent=String(askedDegree+1); degreeFeedback.textContent=''; degreeFeedback.className='quiz-feedback'; degreeNext.hidden=true; degreeChoices.innerHTML='';
+      shuffle([...state.key.names]).forEach(note=>{const button=document.createElement('button');button.className='quiz-choice';button.type='button';button.textContent=note;button.addEventListener('click',()=>answerDegree(note,button));degreeChoices.append(button);});
+    }
+    function playDegreeTone(degree){
+      try{
+        const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;
+        audio=audio||new AudioContext();audio.resume();
+        const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
+        const noteMidi=48+state.key.root+intervals[degree];
+        osc.type='triangle';osc.frequency.value=440*Math.pow(2,(noteMidi-69)/12);
+        gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.18,now+.015);gain.gain.exponentialRampToValueAtTime(.001,now+.72);
+        osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.74);
+      }catch(error){console.warn('Could not play answer tone',error);}
+    }
+    function answerDegree(note,button){
+      if(degreeAnswered)return;degreeAnswered=true;const correct=state.key.names[askedDegree];
+      document.querySelectorAll('.quiz-choice').forEach(item=>item.disabled=true);
+      if(note===correct){degreeStats.correct++;degreeStats.streak++;degreeFeedback.textContent='正确！听一听这个音。';degreeFeedback.classList.add('good');button.classList.add('correct');playDegreeTone(askedDegree);}
+      else{degreeStats.wrong++;degreeStats.streak=0;degreeFeedback.textContent='再记一下：'+(askedDegree+1)+' 级是 '+correct;degreeFeedback.classList.add('bad');button.classList.add('wrong');document.querySelectorAll('.quiz-choice').forEach(item=>{if(item.textContent===correct)item.classList.add('correct');});}
+      document.querySelector('#degreeCorrect').textContent=degreeStats.correct;document.querySelector('#degreeWrong').textContent=degreeStats.wrong;document.querySelector('#degreeStreak').textContent=degreeStats.streak;degreeNext.hidden=false;
+    }
+    document.querySelector('#degreeSkip').addEventListener('click',()=>{if(!degreeAnswered){degreeStats.streak=0;document.querySelector('#degreeStreak').textContent=0;}newDegreeQuestion();});
+    degreeNext.addEventListener('click',newDegreeQuestion);
+    state.current=newMeasure(); state.next=newMeasure(); remainingBeats=state.current[0].units/2; render(); newDegreeQuestion();
   </script>
 </body>
 </html>
